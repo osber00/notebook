@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Capacitación para estudiantes de pregrado: cómo usar Gemini Notebook (antes NotebookLM) como tutor de estudio, con el método de seis pasos y los prompts listos para copiar.">
+<meta name="author" content="Oscar Bertel Peralta">
+<meta name="theme-color" content="#F5F8F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F1614" media="(prefers-color-scheme: dark)">
+<meta property="og:title" content="El cuaderno que te pregunta">
+<meta property="og:description" content="Gemini Notebook como tutor de estudio para estudiantes de pregrado.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#128211;</text></svg>">
+<title>El cuaderno que te pregunta</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Karla:ital,wght@0,400;0,500;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+
+<style>
+  /* ============ TOKENS · CLARO (por defecto) ============ */
+  :root{
+    --paper:#F5F8F7;
+    --surface:#FFFFFF;
+    --surface-2:#EDF3F1;
+    --line:#DDE6E3;
+    --line-soft:#EAF0EE;
+
+    --ink:#14211F;
+    --body:#3B4E4A;
+    --muted:#6B807B;
+
+    --accent:#0E7C63;
+    --accent-soft:#D9EDE6;
+    --accent-2:#D75F35;
+    --accent-2-soft:#FBE7DF;
+    --warn:#AE4238;
+    --warn-soft:#FBE6E3;
+
+    --shadow:0 1px 2px rgba(20,33,31,.04), 0 8px 24px -12px rgba(20,33,31,.12);
+
+    --f-display:"Sora","Trebuchet MS",sans-serif;
+    --f-body:"Karla","Helvetica Neue",Arial,sans-serif;
+    --f-mono:"IBM Plex Mono",ui-monospace,"Courier New",monospace;
+
+    --pad:clamp(22px,4vw,72px);
+    --radius:14px;
+  }
+
+  /* ============ TOKENS · OSCURO ============ */
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --paper:#0F1614;
+      --surface:#17211E;
+      --surface-2:#1E2B27;
+      --line:#2C3A35;
+      --line-soft:#232F2B;
+
+      --ink:#EBF2EF;
+      --body:#C2D1CC;
+      --muted:#8FA49E;
+
+      --accent:#48C7A4;
+      --accent-soft:#12312A;
+      --accent-2:#F0906A;
+      --accent-2-soft:#33211A;
+      --warn:#E58279;
+      --warn-soft:#331E1B;
+
+      --shadow:0 1px 2px rgba(0,0,0,.3), 0 8px 24px -12px rgba(0,0,0,.6);
+    }
+  }
+  :root[data-theme="dark"]{
+    --paper:#0F1614;
+    --surface:#17211E;
+    --surface-2:#1E2B27;
+    --line:#2C3A35;
+    --line-soft:#232F2B;
+
+    --ink:#EBF2EF;
+    --body:#C2D1CC;
+    --muted:#8FA49E;
+
+    --accent:#48C7A4;
+    --accent-soft:#12312A;
+    --accent-2:#F0906A;
+    --accent-2-soft:#33211A;
+    --warn:#E58279;
+    --warn-soft:#331E1B;
+
+    --shadow:0 1px 2px rgba(0,0,0,.3), 0 8px 24px -12px rgba(0,0,0,.6);
+  }
+
+  *{box-sizing:border-box;}
+
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--body);
+    font-family:var(--f-body);
+    font-size:17px;
+    -webkit-font-smoothing:antialiased;
+    overflow:hidden;
+  }
+
+  /* ============ ESTRUCTURA ============ */
+  .deck{position:relative;width:100vw;height:100dvh;overflow:hidden;}
+
+  .slide{
+    position:absolute;inset:0;
+    padding:calc(var(--pad) + 46px) var(--pad) calc(var(--pad) + 66px);
+    display:none;
+    flex-direction:column;
+    justify-content:center;
+    overflow-y:auto;
+    overflow-x:hidden;
+    -webkit-overflow-scrolling:touch;
+  }
+  .slide.on{display:flex;animation:in .38s cubic-bezier(.22,.68,.3,1) both;}
+  @keyframes in{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:none;}}
+
+  .wrap{
+    width:100%;max-width:1160px;margin:0 auto;
+    display:flex;flex-direction:column;
+    gap:clamp(14px,2vh,26px);
+  }
+
+  /* ============ TIPOGRAFÍA ============ */
+  .eyebrow{
+    font-family:var(--f-mono);
+    font-size:clamp(12px,1vw,14px);
+    letter-spacing:.16em;text-transform:uppercase;
+    color:var(--accent);margin:0;font-weight:500;
+  }
+  .eyebrow.b{color:var(--accent-2);}
+  .eyebrow.w{color:var(--warn);}
+
+  h1{
+    font-family:var(--f-display);font-weight:700;
+    font-size:clamp(34px,5.4vw,72px);
+    line-height:1.04;letter-spacing:-.03em;
+    margin:0;color:var(--ink);text-wrap:balance;
+  }
+  h2{
+    font-family:var(--f-display);font-weight:600;
+    font-size:clamp(26px,3.5vw,48px);
+    line-height:1.12;letter-spacing:-.02em;
+    margin:0;color:var(--ink);text-wrap:balance;
+  }
+  h3{
+    font-family:var(--f-display);font-weight:600;
+    font-size:clamp(18px,1.55vw,22px);
+    line-height:1.25;letter-spacing:-.01em;
+    margin:0;color:var(--ink);
+  }
+  p{margin:0;font-size:clamp(16px,1.45vw,21px);line-height:1.55;max-width:68ch;}
+  .lede{font-size:clamp(18px,2vw,27px);line-height:1.42;color:var(--muted);}
+  .small{font-size:clamp(14px,1.1vw,16px);line-height:1.55;color:var(--muted);}
+  strong{font-weight:700;color:var(--ink);}
+  em{font-style:italic;color:var(--accent);font-weight:500;}
+
+  /* ============ TARJETAS ============ */
+  .grid{display:grid;gap:clamp(12px,1.3vw,18px);}
+  .g2{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .g3{grid-template-columns:repeat(3,minmax(0,1fr));}
+  .g4{grid-template-columns:repeat(4,minmax(0,1fr));}
+
+  .card{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:clamp(15px,1.5vw,22px);
+    display:flex;flex-direction:column;gap:8px;
+    min-width:0;
+    box-shadow:var(--shadow);
+  }
+  .card p{font-size:clamp(15px,1.15vw,17px);line-height:1.5;color:var(--muted);}
+  .card.hi{background:var(--accent-soft);border-color:transparent;}
+  .card.hi p{color:var(--body);}
+  .card.no{background:var(--warn-soft);border-color:transparent;}
+  .card.no p{color:var(--body);}
+  .card.yes{background:var(--accent-soft);border-color:transparent;}
+  .card.yes p{color:var(--body);}
+
+  .tag{
+    font-family:var(--f-mono);font-size:clamp(11px,.95vw,13px);
+    letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:500;
+  }
+  .tag.g{color:var(--accent);}
+  .tag.o{color:var(--accent-2);}
+  .tag.r{color:var(--warn);}
+
+  /* ============ PASOS ============ */
+  .steps{display:flex;flex-direction:column;gap:clamp(9px,1.1vh,15px);}
+  .step{
+    display:grid;grid-template-columns:auto minmax(0,1fr);
+    gap:clamp(13px,1.6vw,22px);align-items:baseline;
+  }
+  .step .n{
+    font-family:var(--f-mono);font-weight:500;
+    font-size:clamp(14px,1.15vw,17px);
+    color:var(--accent);font-variant-numeric:tabular-nums;
+    min-width:1.6em;
+  }
+  .step .t{display:flex;flex-direction:column;gap:3px;min-width:0;}
+  .step p{font-size:clamp(15px,1.2vw,18px);color:var(--muted);line-height:1.45;}
+
+  .steps.compact{gap:clamp(7px,.9vh,11px);}
+  .steps.compact h3{font-size:clamp(17px,1.4vw,20px);}
+  .steps.compact p{font-size:clamp(14.5px,1.1vw,16.5px);line-height:1.4;}
+
+  /* ============ AGENDA ============ */
+  .agenda{display:flex;flex-direction:column;}
+  .ag{
+    display:grid;grid-template-columns:auto minmax(0,1fr);
+    gap:clamp(14px,2vw,26px);align-items:baseline;
+    padding:clamp(11px,1.5vh,18px) 0;
+    border-bottom:1px solid var(--line);
+  }
+  .ag:last-child{border-bottom:0;}
+  .ag .i{
+    font-family:var(--f-mono);font-size:clamp(13px,1.1vw,15px);
+    color:var(--accent);font-variant-numeric:tabular-nums;font-weight:500;
+  }
+  .ag .what{
+    font-family:var(--f-display);font-weight:600;
+    font-size:clamp(17px,1.7vw,24px);color:var(--ink);
+  }
+  .ag .why{font-size:clamp(14px,1.1vw,16px);color:var(--muted);margin-top:2px;}
+
+  /* ============ PROMPT ============ */
+  .prompt{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-left:4px solid var(--accent);
+    border-radius:10px;
+    padding:clamp(15px,1.6vw,24px);
+    font-family:var(--f-mono);
+    font-size:clamp(14px,1.05vw,17px);
+    line-height:1.65;color:var(--ink);
+    white-space:pre-wrap;overflow-x:auto;max-width:none;
+    box-shadow:var(--shadow);
+  }
+  .ph{color:var(--accent-2);font-weight:500;}
+
+  /* ============ COMPARATIVA ============ */
+  .compare{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,1.3vw,18px);}
+  .col{
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    padding:clamp(16px,1.7vw,24px);display:flex;flex-direction:column;gap:11px;min-width:0;
+    box-shadow:var(--shadow);
+  }
+  .col.win{background:var(--accent-soft);border-color:transparent;}
+  .col ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:7px;}
+  .col li{font-size:clamp(15px,1.15vw,17px);line-height:1.45;color:var(--muted);}
+  .col.win li{color:var(--body);}
+
+  /* ============ TABLA ============ */
+  .tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);box-shadow:var(--shadow);}
+  table{border-collapse:collapse;width:100%;min-width:560px;}
+  th,td{text-align:left;padding:clamp(11px,1.3vh,16px) clamp(13px,1.4vw,20px);border-bottom:1px solid var(--line-soft);font-size:clamp(15px,1.1vw,17px);}
+  th{
+    font-family:var(--f-mono);font-size:clamp(11px,.95vw,13px);
+    letter-spacing:.11em;text-transform:uppercase;color:var(--muted);font-weight:500;
+    background:var(--surface-2);
+  }
+  td{color:var(--muted);}
+  td:first-child{color:var(--ink);font-weight:500;}
+  td.num{font-family:var(--f-mono);color:var(--accent);font-variant-numeric:tabular-nums;font-weight:500;}
+  td.pay{font-family:var(--f-mono);color:var(--accent-2);font-size:clamp(13px,1vw,15px);}
+  tr:last-child td{border-bottom:0;}
+
+  /* ============ CIFRAS ============ */
+  .stat{display:flex;flex-direction:column;gap:4px;}
+  .stat .v{
+    font-family:var(--f-display);font-weight:700;
+    font-size:clamp(40px,5.6vw,76px);line-height:.95;letter-spacing:-.04em;
+    color:var(--accent);font-variant-numeric:tabular-nums;
+  }
+  .stat .v.b{color:var(--accent-2);}
+  .stat .k{font-family:var(--f-mono);font-size:clamp(12px,1vw,14px);letter-spacing:.11em;text-transform:uppercase;color:var(--muted);}
+
+  /* ============ CHIPS ============ */
+  .chips{display:flex;flex-wrap:wrap;gap:9px;}
+  .chip{
+    font-family:var(--f-mono);font-size:clamp(13px,1vw,15px);
+    padding:8px 14px;border-radius:100px;
+    background:var(--surface);border:1px solid var(--line);color:var(--muted);
+  }
+  .chip.on{background:var(--accent-soft);border-color:transparent;color:var(--accent);}
+  .chip.off{background:var(--warn-soft);border-color:transparent;color:var(--warn);}
+
+  /* ============ FUENTES ============ */
+  .srcs{display:flex;flex-direction:column;gap:10px;}
+  .src{
+    display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(11px,1.4vw,18px);
+    align-items:baseline;font-size:clamp(14px,1.1vw,16px);line-height:1.5;color:var(--muted);
+  }
+  .src .yr{font-family:var(--f-mono);color:var(--accent-2);font-variant-numeric:tabular-nums;}
+  .src b{color:var(--ink);font-weight:700;}
+
+  /* ============ CURVA ============ */
+  .curve{
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    padding:clamp(16px,2vw,26px);margin:0;box-shadow:var(--shadow);
+  }
+  .curve figcaption{font-size:clamp(14px,1.05vw,16px);color:var(--muted);margin-top:14px;line-height:1.5;}
+  .draw{stroke-dasharray:620;stroke-dashoffset:620;animation:draw 2.2s ease-out .35s forwards;}
+  .draw.b{animation-delay:1.2s;}
+  @keyframes draw{to{stroke-dashoffset:0;}}
+
+  .title-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(26px,4vw,60px);align-items:center;}
+
+  /* ============ BARRA SUPERIOR ============ */
+  .topbar{
+    position:fixed;top:0;left:0;right:0;z-index:40;
+    display:flex;align-items:center;justify-content:space-between;
+    gap:12px;
+    padding:12px var(--pad);
+    background:color-mix(in srgb, var(--paper) 88%, transparent);
+    backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line-soft);
+  }
+  .brand{
+    display:inline-flex;align-items:center;flex:none;
+    padding:4px 9px;background:#101A17;border-radius:8px;
+    transition:background-color .15s,transform .15s;
+  }
+  .brand:hover{background:#1B2A26;transform:translateY(-1px);}
+  .brand:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+  .brand img{display:block;width:clamp(150px,16vw,210px);height:auto;}
+  .tools{display:flex;align-items:center;gap:8px;flex:none;}
+
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;
+    height:36px;padding:0 13px;
+    background:var(--surface);border:1px solid var(--line);border-radius:9px;
+    color:var(--body);font-family:var(--f-mono);font-size:13px;
+    cursor:pointer;line-height:1;transition:border-color .15s, color .15s;
+  }
+  .btn:hover{border-color:var(--accent);color:var(--accent);}
+  .btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+  .btn.icon{width:36px;padding:0;font-size:15px;}
+  .btn.active{background:var(--accent-soft);border-color:transparent;color:var(--accent);}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;text-decoration:none;}
+  .btn.primary:hover{background:color-mix(in srgb,var(--accent) 88%,#000);border-color:transparent;color:#fff;}
+  .btn svg{width:16px;height:16px;stroke:currentColor;flex:none;}
+
+  .presenter{
+    display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;
+    width:min(100%,680px);padding-top:16px;border-top:1px solid var(--line);
+  }
+  .presenter-mark{
+    display:grid;place-items:center;width:42px;height:42px;border-radius:50%;
+    background:var(--accent);color:#fff;font-family:var(--f-display);font-weight:700;font-size:14px;
+  }
+  .presenter strong{display:block;font-family:var(--f-display);font-size:clamp(15px,1.2vw,17px);}
+  .presenter span{display:block;margin-top:2px;font-size:clamp(13px,1vw,15px);line-height:1.4;color:var(--muted);}
+
+  .guide-cta{
+    display:flex;align-items:center;justify-content:space-between;gap:20px;
+    padding:clamp(16px,1.8vw,24px) 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+  }
+  .guide-cta p{font-size:clamp(14px,1.1vw,16px);color:var(--muted);}
+  .guide-cta .btn{height:44px;padding-inline:18px;flex:none;}
+
+  .progress{position:fixed;top:0;left:0;height:2px;background:var(--accent);transition:width .35s ease;z-index:50;}
+
+  /* ============ BARRA INFERIOR ============ */
+  .botbar{
+    position:fixed;bottom:0;left:0;right:0;z-index:40;
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:12px var(--pad);
+    background:color-mix(in srgb, var(--paper) 88%, transparent);
+    backdrop-filter:blur(10px);
+    border-top:1px solid var(--line-soft);
+  }
+  .counter{font-family:var(--f-mono);font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;}
+  .counter b{color:var(--ink);font-weight:500;}
+  .hint{font-family:var(--f-mono);font-size:12px;color:var(--muted);opacity:.8;}
+
+  /* ============ PANEL DE CONSEJO ============ */
+  .tipbar{
+    position:fixed;left:var(--pad);right:var(--pad);bottom:70px;z-index:45;
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-left:4px solid var(--accent-2);
+    border-radius:12px;
+    padding:15px 19px;
+    display:none;
+    max-height:38vh;overflow-y:auto;
+    box-shadow:0 12px 32px -14px rgba(0,0,0,.34);
+  }
+  .tipbar.on{display:block;}
+  .tipbar .lbl{
+    font-family:var(--f-mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--accent-2);display:block;margin-bottom:6px;font-weight:500;
+  }
+  .tipbar p{font-size:clamp(15px,1.15vw,17px);line-height:1.55;color:var(--body);max-width:88ch;}
+
+  /* ============ RESPONSIVE ============ */
+  @media (max-width:960px){
+    .g4{grid-template-columns:repeat(2,minmax(0,1fr));}
+    .title-grid{grid-template-columns:1fr;}
+    .compare{grid-template-columns:1fr;}
+  }
+  @media (max-width:720px){
+    body{font-size:16px;}
+    .slide{
+      justify-content:flex-start;
+      padding:calc(var(--pad) + 60px) var(--pad) calc(var(--pad) + 80px);
+    }
+    .g2,.g3,.g4{grid-template-columns:1fr;}
+    p{font-size:16.5px;}
+    .lede{font-size:19px;}
+    .small{font-size:14.5px;}
+    .card p,.col li{font-size:15.5px;}
+    .prompt{font-size:14px;}
+    th,td{font-size:15px;}
+    .hint{display:none;}
+    .tipbar{bottom:76px;max-height:44vh;}
+    .stat .v{font-size:44px;}
+    .brand img{width:138px;}
+    .download-label{display:none;}
+    .guide-cta{align-items:flex-start;flex-direction:column;gap:14px;}
+    .guide-cta .btn{width:100%;}
+  }
+  @media (max-width:420px){
+    .topbar{gap:8px;}
+    .brand{padding:4px 6px;}
+    .brand img{width:116px;}
+    .tools{gap:5px;}
+    .btn{padding-inline:10px;}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .draw{animation:none;stroke-dashoffset:0;}
+    .slide.on{animation:none;}
+    *{transition:none !important;}
+  }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+
+<header class="topbar">
+  <a class="brand" href="#1" aria-label="Ir a la portada">
+    <img src="./logo-monitor.webp" alt="Tu Monitor Virtual, CECAR">
+  </a>
+  <div class="tools">
+    <a class="btn primary" href="./guia-estudiante.pdf" download="Guia-del-estudiante-Gemini-Notebook.pdf" aria-label="Descargar la guía del estudiante en PDF">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5M5 21h14" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="download-label">Guía del estudiante</span>
+    </a>
+    <button class="btn" id="tipBtn" aria-pressed="false">Consejo</button>
+    <button class="btn icon" id="themeBtn" aria-label="Cambiar entre tema claro y oscuro">◐</button>
+  </div>
+</header>
+
+<div class="deck" id="deck">
+
+  <!-- 01 -->
+  <section class="slide" data-tip="Si estás viendo esto por tu cuenta: usa las flechas del teclado o desliza con el dedo. El botón «Consejo» que ves arriba trae una recomendación distinta en cada pantalla.">
+    <div class="wrap title-grid">
+      <div style="display:flex;flex-direction:column;gap:clamp(16px,2.4vh,28px);">
+        <p class="eyebrow">Gemini Notebook · antes NotebookLM</p>
+        <h1>El cuaderno<br>que te pregunta</h1>
+        <p class="lede">Convierte tus PDF, apuntes y clases grabadas en un tutor que responde solo con tus fuentes, te muestra de dónde sacó cada frase y te pone a prueba.</p>
+        <p class="small">Capacitación para estudiantes de pregrado · Todas las facultades</p>
+        <div class="presenter" aria-label="Presentador">
+          <span class="presenter-mark" aria-hidden="true">OB</span>
+          <div>
+            <strong>Oscar Bertel Peralta · Desarrollador Web</strong>
+            <span>Actualmente estudio la Maestría en Inteligencia Artificial y Computación.</span>
+          </div>
+        </div>
+      </div>
+      <figure class="curve">
+        <svg viewBox="0 0 320 200" width="100%" role="img" aria-label="Curva del olvido: sin repaso la retención cae rápido; con repasos espaciados se mantiene alta.">
+          <line x1="34" y1="172" x2="312" y2="172" stroke="currentColor" stroke-width="1" opacity=".18"/>
+          <line x1="34" y1="16" x2="34" y2="172" stroke="currentColor" stroke-width="1" opacity=".18"/>
+          <path class="draw" d="M34,26 C70,120 110,152 160,162 C210,168 262,170 308,171" fill="none" stroke="var(--accent-2)" stroke-width="3" stroke-linecap="round"/>
+          <path class="draw b" d="M34,26 C52,70 62,84 80,86 C86,52 92,36 100,34 C124,74 134,90 152,92 C158,54 164,40 172,38 C196,72 208,86 226,88 C232,56 238,44 246,42 C270,62 290,70 308,72" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/>
+          <text x="42" y="14" fill="currentColor" opacity=".55" font-family="IBM Plex Mono, monospace" font-size="10">retención</text>
+          <text x="252" y="190" fill="currentColor" opacity=".55" font-family="IBM Plex Mono, monospace" font-size="10">días</text>
+          <text x="192" y="110" fill="var(--accent)" font-family="IBM Plex Mono, monospace" font-size="10">con repaso</text>
+          <text x="192" y="152" fill="var(--accent-2)" font-family="IBM Plex Mono, monospace" font-size="10">sin repaso</text>
+        </svg>
+        <figcaption>La curva del olvido. Lo que estudiaste el domingo ya casi no está el jueves, salvo que lo recuperes de memoria varias veces, repartido en el tiempo.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- 02 -->
+  <section class="slide" data-tip="Antes de seguir, respóndete en serio: ¿cuántas horas le metiste a tu último parcial y cuánto de eso recuerdas hoy? Si la respuesta te incomoda, el problema no es tu esfuerzo, es el método.">
+    <div class="wrap">
+      <p class="eyebrow b">El problema no es tu esfuerzo</p>
+      <h2>Las dos técnicas que más usa todo el mundo son las dos que menos funcionan.</h2>
+      <div class="grid g3">
+        <div class="card no">
+          <span class="tag r">Baja utilidad</span>
+          <h3>Subrayar</h3>
+          <p>Se siente productivo. No mejora el rendimiento de forma consistente.</p>
+        </div>
+        <div class="card no">
+          <span class="tag r">Baja utilidad</span>
+          <h3>Releer</h3>
+          <p>Reconocer un texto no es lo mismo que poder recuperarlo sin tenerlo delante.</p>
+        </div>
+        <div class="card yes">
+          <span class="tag g">Alta utilidad</span>
+          <h3>Autoevaluarse y espaciar</h3>
+          <p>Preguntarte a ti mismo y repartir el estudio en varios días. Las dos únicas con evidencia fuerte.</p>
+        </div>
+      </div>
+      <p class="small">Dunlosky, Rawson, Marsh, Nathan y Willingham (2013). <em>Improving Students' Learning With Effective Learning Techniques.</em> Psychological Science in the Public Interest, 14(1), 4–58.</p>
+    </div>
+  </section>
+
+  <!-- 03 -->
+  <section class="slide" data-tip="La práctica no la hacemos en esta sesión: la haces tú después, con tu propia asignatura. Todo lo que veas aquí queda en una guía descargable con los prompts listos para copiar.">
+    <div class="wrap">
+      <p class="eyebrow">El recorrido</p>
+      <h2>Lo que vamos a ver</h2>
+      <div class="agenda">
+        <div class="ag"><span class="i">01</span><div><div class="what">Qué es y en qué se diferencia de ChatGPT</div><div class="why">La única IA que puede probarte de dónde sacó cada frase.</div></div></div>
+        <div class="ag"><span class="i">02</span><div><div class="what">Qué sí puede hacer y qué no</div><div class="why">Incluye los límites reales del plan gratuito.</div></div></div>
+        <div class="ag"><span class="i">03</span><div><div class="what">El método de seis pasos</div><div class="why">El orden que nunca falla, con los prompts de cada paso.</div></div></div>
+        <div class="ag"><span class="i">04</span><div><div class="what">Demostración en vivo, de cero a cuaderno</div><div class="why">Construimos uno completo mientras miras.</div></div></div>
+        <div class="ag"><span class="i">05</span><div><div class="what">Integridad académica</div><div class="why">Dónde está la línea entre estudiar con IA y hacer fraude.</div></div></div>
+        <div class="ag"><span class="i">06</span><div><div class="what">Tu reto para hoy mismo</div><div class="why">Quince minutos, tu asignatura más difícil y la guía descargable.</div></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 -->
+  <section class="slide" data-tip="Guarda esta frase: ChatGPT sabe de todo y por eso a veces inventa. Este cuaderno solo sabe lo que tú le enseñas, y por eso puede probarte cada cosa que dice.">
+    <div class="wrap">
+      <p class="eyebrow">Qué es</p>
+      <h2>Una inteligencia artificial que <em>solo</em> sabe lo que tú le enseñas.</h2>
+      <p class="lede">Le das tus fuentes —el PDF del profesor, tus apuntes, la clase grabada, tres artículos— y a partir de ahí conversa contigo, te explica, te resume y te evalúa. Sin salirse de ahí.</p>
+      <div class="grid g4">
+        <div class="card"><span class="tag g">Entra</span><p>PDF, Word, Google Docs, diapositivas, páginas web, EPUB, imágenes, audios y videos de YouTube.</p></div>
+        <div class="card"><span class="tag g">Se ancla</span><p>Todo lo que responde queda amarrado a esas fuentes, con la cita puesta.</p></div>
+        <div class="card"><span class="tag g">Sale</span><p>Explicaciones, informes, mapas mentales, tarjetas, cuestionarios, audio y video.</p></div>
+        <div class="card hi"><span class="tag g">Se llama</span><p>Desde julio de 2026, <strong>Gemini Notebook</strong>. Antes NotebookLM. El enlace anterior sigue funcionando.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 -->
+  <section class="slide" data-tip="Fíjate en la columna verde. La cita clicable es lo que separa usar IA de usarla bien: en un trabajo universitario poder abrir el párrafo exacto que respalda una afirmación lo cambia todo.">
+    <div class="wrap">
+      <p class="eyebrow">La diferencia que importa</p>
+      <h2>Tres herramientas, tres contratos distintos</h2>
+      <div class="compare">
+        <div class="col">
+          <span class="tag">Google · buscador</span>
+          <h3>Te da enlaces</h3>
+          <ul>
+            <li>Tú lees, filtras y sintetizas todo</li>
+            <li>Mucho ruido, blogs y contenido pago</li>
+            <li>No conoce tu material de clase</li>
+          </ul>
+        </div>
+        <div class="col">
+          <span class="tag">ChatGPT · Gemini abierto</span>
+          <h3>Te da respuestas</h3>
+          <ul>
+            <li>Sabe de todo, y por eso a veces inventa</li>
+            <li>Puede citar fuentes que no existen</li>
+            <li>No sabe qué dijo <em>tu</em> profesor</li>
+          </ul>
+        </div>
+        <div class="col win">
+          <span class="tag g">Gemini Notebook</span>
+          <h3>Te da respuestas verificables</h3>
+          <ul>
+            <li>Responde solo desde las fuentes que tú subiste</li>
+            <li>Cada afirmación trae un número: le das clic y ves el párrafo original</li>
+            <li>Si no está en tus fuentes, te dice que no está</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 06 -->
+  <section class="slide" data-tip="El resumen en audio es el que más gente engancha: son dos voces conversando sobre tu tema. Veinticinco minutos de bus se te convierten en una clase de repaso.">
+    <div class="wrap">
+      <p class="eyebrow g">Qué sí puede hacer</p>
+      <h2>De un montón de PDF a ocho formas de estudiarlos</h2>
+      <div class="grid g4">
+        <div class="card"><h3>Conversar</h3><p>Pregúntale como a un profesor paciente. Responde con citas numeradas.</p></div>
+        <div class="card"><h3>Resumen en audio</h3><p>Dos personas conversando sobre tu tema. Para el bus, el gimnasio, la cocina.</p></div>
+        <div class="card"><h3>Resumen en video</h3><p>Explicación visual con diapositivas generadas de tus fuentes.</p></div>
+        <div class="card"><h3>Mapa mental</h3><p>La estructura del tema, clicable. Perfecto para ver qué te falta.</p></div>
+        <div class="card"><h3>Tarjetas</h3><p>Flashcards automáticas: recuperación activa sin escribirlas a mano.</p></div>
+        <div class="card"><h3>Cuestionarios</h3><p>Se pone a evaluarte. Esta es <em>la</em> función de alta utilidad.</p></div>
+        <div class="card"><h3>Informes y guías</h3><p>Guía de estudio, glosario, línea de tiempo, documento informativo.</p></div>
+        <div class="card"><h3>Buscar fuentes</h3><p>Le dices un tema y sale a buscar material en la web para tu cuaderno.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 07 -->
+  <section class="slide" data-tip="La más importante de las seis es la última fila: el cuaderno no es una fuente citable. En tu trabajo citas a Dunlosky, no a tu cuaderno. La herramienta te lleva a la fuente; la fuente es lo que se cita.">
+    <div class="wrap">
+      <p class="eyebrow w">Qué no puede hacer</p>
+      <h2>Lo que no le vas a poder pedir</h2>
+      <div class="grid g3">
+        <div class="card no"><h3>No piensa por ti</h3><p>Te ahorra la búsqueda y la organización. No te ahorra entender. Si no lo puedes explicar, no lo aprendiste.</p></div>
+        <div class="card no"><h3>No sabe nada fuera de tus fuentes</h3><p>Es una limitación a propósito. Si subes fuentes malas, obtienes respuestas malas.</p></div>
+        <div class="card no"><h3>No es infalible al resumir</h3><p>Puede juntar mal dos ideas. Por eso existe la cita: verifica antes de escribirlo en tu trabajo.</p></div>
+        <div class="card no"><h3>No reemplaza la biblioteca</h3><p>Scopus, SciELO, Redalyc, Google Académico y las bases de tu universidad siguen siendo el punto de partida.</p></div>
+        <div class="card no"><h3>No es una fuente citable</h3><p>En tu trabajo citas al autor original, no a tu cuaderno. La herramienta te lleva hasta la fuente.</p></div>
+        <div class="card no"><h3>No es para todo</h3><p>No subas datos personales, historias clínicas ni material confidencial. Respeta los derechos de autor.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 08 -->
+  <section class="slide" data-tip="Que nadie salga de aquí creyendo que necesita pagar. Con la cuenta gratuita te alcanza para toda la carrera: lo de pago es generar Excel y PowerPoint reales y ejecutar código sobre tus datos.">
+    <div class="wrap">
+      <p class="eyebrow">Antes de que preguntes</p>
+      <h2>Con la cuenta gratuita te alcanza</h2>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Lo que necesitas saber</th><th>Plan gratuito</th><th>Comentario</th></tr></thead>
+          <tbody>
+            <tr><td>Cuadernos que puedes tener</td><td class="num">100</td><td>Uno por asignatura te sobra todo el semestre.</td></tr>
+            <tr><td>Fuentes por cuaderno</td><td class="num">50</td><td>Hasta 500.000 palabras o 200 MB cada una.</td></tr>
+            <tr><td>Preguntas al día</td><td class="num">50</td><td>Se reinicia cada 24 horas.</td></tr>
+            <tr><td>Resúmenes en audio al día</td><td class="num">3</td><td>Suficiente para un tema por sesión de estudio.</td></tr>
+            <tr><td>Investigación profunda</td><td class="num">10 / mes</td><td>Para los temas grandes, no para el día a día.</td></tr>
+            <tr><td>Generar Excel y PowerPoint reales</td><td class="pay">plan de pago</td><td>Requiere Google AI Pro o Ultra.</td></tr>
+            <tr><td>Ejecutar código sobre tus datos</td><td class="pay">plan de pago</td><td>Útil si analizas datos en tu tesis.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="small">Algunas funciones, como investigación profunda y generación de presentaciones, están habilitadas solo para mayores de 18 años.</p>
+    </div>
+  </section>
+
+  <!-- 09 -->
+  <section class="slide" data-tip="Anota estos seis verbos. Están en la guía descargable y son el orden que nunca falla. El error más común es saltar directo al paso cinco.">
+    <div class="wrap">
+      <p class="eyebrow">El método</p>
+      <h2>Seis pasos, siempre el mismo orden</h2>
+      <div class="steps compact">
+        <div class="step"><span class="n">01</span><div class="t"><h3>Definir</h3><p>Un cuaderno = un tema. No mezcles Cálculo con Constitucional: cuanto más limpio el cuaderno, más precisa la respuesta.</p></div></div>
+        <div class="step"><span class="n">02</span><div class="t"><h3>Reunir</h3><p>Sube lo tuyo (guía de cátedra, apuntes, la clase grabada) y deja que la herramienta busque el resto con criterios de calidad.</p></div></div>
+        <div class="step"><span class="n">03</span><div class="t"><h3>Validar</h3><p>Antes de estudiar nada, pide una tabla: autor, credenciales, fecha, y si es fuente primaria, análisis o simple opinión.</p></div></div>
+        <div class="step"><span class="n">04</span><div class="t"><h3>Estructurar</h3><p>Primero el índice del tema, después el desarrollo. Nunca al revés: sin índice obtienes un ladrillo sin orden.</p></div></div>
+        <div class="step"><span class="n">05</span><div class="t"><h3>Transformar</h3><p>El mismo contenido en audio, mapa mental y tarjetas. Cada formato entra por un canal distinto y refuerza al anterior.</p></div></div>
+        <div class="step"><span class="n">06</span><div class="t"><h3>Evaluarte</h3><p>Cuestionario, tutor socrático y repaso a los 2, 7 y 15 días. Este paso es el que de verdad mueve la nota.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10 -->
+  <section class="slide" data-tip="Lo importante de este prompt son cuatro palabras: revisado por pares, organismo oficial, universidad, documentación del fabricante. Está completo en la guía para que lo copies.">
+    <div class="wrap">
+      <p class="eyebrow">Paso 02 · Reunir</p>
+      <h2>No le pidas fuentes. Pídele <em>buenas</em> fuentes.</h2>
+      <div class="prompt">Investiga el tema: <span class="ph">[TU TEMA]</span>.
+
+Utiliza exclusivamente fuentes fiables y de alta calidad:
+· artículos académicos revisados por pares
+· organismos oficiales y gubernamentales
+· universidades y centros de investigación reconocidos
+· documentación oficial del fabricante o desarrollador
+
+Descarta blogs personales, foros, contenido de opinión,
+marketing y cualquier fuente sin autor identificable.</div>
+      <p class="small">Y súbele también lo tuyo: la guía de cátedra, tus apuntes en foto, la grabación de la clase. Eso es lo que ningún buscador tiene.</p>
+    </div>
+  </section>
+
+  <!-- 11 -->
+  <section class="slide" data-tip="Esta tabla es literalmente lo que un jurado te va a exigir en la sustentación. No es un truco de IA: es alfabetización informacional, y te va a servir aunque nunca vuelvas a abrir la herramienta.">
+    <div class="wrap">
+      <p class="eyebrow">Paso 03 · Validar</p>
+      <h2>El paso que casi nadie hace, y el que te salva en la sustentación</h2>
+      <div class="prompt">Crea una tabla que muestre cada fuente con su fecha de
+publicación, las credenciales del autor, y si es una fuente
+primaria, un análisis secundario o un artículo de opinión.</div>
+      <div class="grid g3">
+        <div class="card"><span class="tag g">Primaria</span><p>El estudio original, la ley, el dato crudo. La más fuerte.</p></div>
+        <div class="card"><span class="tag o">Secundaria</span><p>Alguien analiza el estudio de otro. Útil para entender.</p></div>
+        <div class="card no"><span class="tag r">Opinión</span><p>Alguien opina. Sirve para debatir, no para sustentar.</p></div>
+      </div>
+      <p class="small">Después de la tabla, desmarca las fuentes que no pasen el filtro. El cuaderno deja de tomarlas en cuenta de inmediato.</p>
+    </div>
+  </section>
+
+  <!-- 12 -->
+  <section class="slide" data-tip="Pedir el desarrollo sin haber pedido el índice es el error número uno. Y cuando te entregue el índice, párate ahí: compáralo con la guía de cátedra antes de continuar.">
+    <div class="wrap">
+      <p class="eyebrow">Paso 04 · Estructurar</p>
+      <h2>Primero el mapa. Después el camino.</h2>
+      <div class="prompt">Eres un profesor experto. Con todas las fuentes que te di,
+quiero formarme a profundidad sobre <span class="ph">[TU TEMA]</span>.
+
+PASO 01 — Genera primero un índice de contenidos para
+dominar el tema. Nomenclatura clara de apartados y
+subapartados.
+
+PASO 02 — Desarrolla ese índice para que pueda aprender
+el tema en profundidad. El contenido debe ser consistente
+con el índice del paso 01.</div>
+      <p class="small">Cuando te entregue el índice, revísalo tú: ¿falta algo que el profesor mencionó? Añádelo antes de pedir el desarrollo. Ahí es donde tu criterio manda sobre la máquina.</p>
+    </div>
+  </section>
+
+  <!-- 13 -->
+  <section class="slide" data-tip="No los generes todos el mismo día. Uno hoy, otro pasado mañana. Espaciar en el tiempo es la mitad del efecto, y es gratis.">
+    <div class="wrap">
+      <p class="eyebrow">Paso 05 · Transformar</p>
+      <h2>El mismo tema, por cuatro puertas distintas</h2>
+      <div class="grid g4">
+        <div class="card hi"><span class="tag g">Oído</span><h3>Resumen en audio</h3><p>Dos voces conversando sobre tu tema. El trayecto a la universidad se vuelve una clase de repaso.</p></div>
+        <div class="card"><span class="tag">Vista</span><h3>Mapa mental</h3><p>Ver el tema completo en una pantalla. Detectas de inmediato la rama que no entiendes.</p></div>
+        <div class="card"><span class="tag">Memoria</span><h3>Tarjetas</h3><p>Recuperación activa, la técnica de alta utilidad, sin gastar dos horas escribiéndolas.</p></div>
+        <div class="card"><span class="tag">Escritura</span><h3>Guía de estudio</h3><p>Un documento con lo esencial, para imprimir o leer la noche anterior.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 14 -->
+  <section class="slide" data-tip="Al principio el tutor socrático incomoda, porque no te da la respuesta. Esa incomodidad es la señal de que estás aprendiendo, no el problema.">
+    <div class="wrap">
+      <p class="eyebrow">Paso 06 · Evaluarte</p>
+      <h2>Si no te incomoda, no estás aprendiendo</h2>
+      <div class="prompt">A partir de ahora eres mi tutor socrático de <span class="ph">[ASIGNATURA]</span>.
+
+No me des respuestas directas. Hazme una pregunta a la vez
+sobre las fuentes del cuaderno, espera mi respuesta,
+señálame qué me faltó y luego pregúntame de nuevo.
+Sube la dificultad si acierto y bájala si me trabo.
+
+Empieza ya con la primera pregunta.</div>
+      <div class="grid g2">
+        <div class="card yes"><h3>Y luego, el calendario</h3><p>Vuelve al mismo cuaderno a los <strong>2, 7 y 15 días</strong>. Diez minutos cada vez. Es más eficaz que cuatro horas seguidas la noche anterior.</p></div>
+        <div class="card"><h3>Por qué se siente raro</h3><p>En un experimento en Harvard, los estudiantes que aprendían activamente <em>sentían</em> que aprendían menos y en realidad rendían más.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 15 -->
+  <section class="slide" data-tip="Mira los diez movimientos antes de que empiece la demostración. Si te pierdes en algún punto, todos están escritos paso a paso en la guía descargable.">
+    <div class="wrap">
+      <p class="eyebrow b">Ahora, en vivo</p>
+      <h2>Construimos un cuaderno desde cero</h2>
+      <p class="lede">Tema: <em>¿Qué hace que alguien aprenda de verdad?</em> — el mismo del que llevamos hablando.</p>
+      <div class="grid g2">
+        <div class="steps">
+          <div class="step"><span class="n">01</span><div class="t"><h3>Crear el cuaderno y ponerle portada</h3></div></div>
+          <div class="step"><span class="n">02</span><div class="t"><h3>Buscar fuentes con el prompt de calidad</h3></div></div>
+          <div class="step"><span class="n">03</span><div class="t"><h3>Subir un PDF propio y un video de YouTube</h3></div></div>
+          <div class="step"><span class="n">04</span><div class="t"><h3>Pedir la tabla de validación de fuentes</h3></div></div>
+          <div class="step"><span class="n">05</span><div class="t"><h3>Desmarcar lo que no pasa el filtro</h3></div></div>
+        </div>
+        <div class="steps">
+          <div class="step"><span class="n">06</span><div class="t"><h3>Fijar el rol: tutor de pregrado</h3></div></div>
+          <div class="step"><span class="n">07</span><div class="t"><h3>Índice y luego desarrollo del tema</h3></div></div>
+          <div class="step"><span class="n">08</span><div class="t"><h3>Clic en una cita para ver el párrafo original</h3></div></div>
+          <div class="step"><span class="n">09</span><div class="t"><h3>Audio, mapa mental y tarjetas</h3></div></div>
+          <div class="step"><span class="n">10</span><div class="t"><h3>Cuestionario y tutor socrático</h3></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 16 -->
+  <section class="slide" data-tip="La regla práctica: si no puedes explicar con tus palabras lo que vas a entregar, no lo entregues. Y si tu profesor pide declarar el uso de IA, decláralo — casi nunca penaliza, ocultarlo sí.">
+    <div class="wrap">
+      <p class="eyebrow w">La línea que no se cruza</p>
+      <h2>Usarla bien también se aprende</h2>
+      <div class="grid g2">
+        <div class="card yes">
+          <span class="tag g">Esto sí</span>
+          <h3>Comprender, organizar y evaluarte</h3>
+          <p>Que te explique lo que no entendiste. Que te ordene 40 páginas. Que te ponga a prueba. Que te lleve hasta la fuente original para que la leas tú.</p>
+        </div>
+        <div class="card no">
+          <span class="tag r">Esto no</span>
+          <h3>Entregar lo que ella escribió</h3>
+          <p>Copiar y pegar su texto como tuyo es fraude académico en cualquier reglamento, y se nota. Además no aprendiste nada, y el parcial es presencial.</p>
+        </div>
+      </div>
+      <div class="chips">
+        <span class="chip on">Cita siempre la fuente original</span>
+        <span class="chip on">Declara el uso de IA si te lo piden</span>
+        <span class="chip on">Verifica cada dato antes de escribirlo</span>
+        <span class="chip on">Escribe tú el texto que entregas</span>
+        <span class="chip off">No subas datos personales ni confidenciales</span>
+        <span class="chip off">No cites al cuaderno como si fuera un autor</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 17 -->
+  <section class="slide" data-tip="Este reto es para hoy, no para el fin de semana. Quince minutos esta noche valen más que tres horas el sábado, y el paso 4 es el que más gente engancha.">
+    <div class="wrap">
+      <p class="eyebrow">Tu turno · antes de dormir hoy</p>
+      <h2>El reto de los 15 minutos</h2>
+      <div class="steps">
+        <div class="step"><span class="n">01</span><div class="t"><h3>Elige la asignatura que más se te está complicando</h3><p>La que te da pereza abrir. Esa, no la fácil.</p></div></div>
+        <div class="step"><span class="n">02</span><div class="t"><h3>Crea el cuaderno y súbele tres cosas</h3><p>La guía de cátedra, un PDF del profesor y tus apuntes en foto.</p></div></div>
+        <div class="step"><span class="n">03</span><div class="t"><h3>Pídele el índice del tema del próximo parcial</h3><p>Es el prompt 05 de la guía. Revísalo antes de pedir el desarrollo.</p></div></div>
+        <div class="step"><span class="n">04</span><div class="t"><h3>Genera el resumen en audio y escúchalo mañana camino a la universidad</h3><p>Ese es el momento en que se te va a caer la ficha.</p></div></div>
+        <div class="step"><span class="n">05</span><div class="t"><h3>Agenda tres alarmas: en 2, en 7 y en 15 días</h3><p>Diez minutos de cuestionario cada una. Nada más.</p></div></div>
+      </div>
+      <div class="guide-cta">
+        <div>
+          <h3>Llévate los 12 prompts listos para copiar</h3>
+          <p>Descarga la guía del estudiante y sigue el método con tu propia asignatura.</p>
+        </div>
+        <a class="btn primary" href="./guia-estudiante.pdf" download="Guia-del-estudiante-Gemini-Notebook.pdf">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5M5 21h14" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Descargar guía en PDF
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 18 -->
+  <section class="slide" data-tip="Verifica condiciones y vigencia de la oferta en gemini.google/students antes de contarla como un hecho: las promociones cambian. Y guarda las cuatro referencias de abajo, son verificables.">
+    <div class="wrap">
+      <p class="eyebrow g">Una última cosa</p>
+      <h2>Google está regalando un año de su plan de IA a estudiantes universitarios</h2>
+      <div class="grid g3">
+        <div class="stat"><span class="v">12</span><span class="k">meses sin costo</span></div>
+        <div class="stat"><span class="v b">400</span><span class="k">GB de almacenamiento</span></div>
+        <div class="stat"><span class="v">1</span><span class="k">requisito: tu correo institucional</span></div>
+      </div>
+      <p class="small">Disponible en la mayoría de países de América Latina. Se valida con el correo institucional o el certificado de matrícula. Revisa condiciones y vigencia en <strong>gemini.google/students</strong>.</p>
+      <p class="eyebrow" style="margin-top:8px;">Las fuentes de lo que te conté hoy</p>
+      <div class="srcs">
+        <div class="src"><span class="yr">2013</span><span><b>Dunlosky, Rawson, Marsh, Nathan y Willingham.</b> Improving Students' Learning With Effective Learning Techniques. <em>Psychological Science in the Public Interest</em>, 14(1), 4–58.</span></div>
+        <div class="src"><span class="yr">2006</span><span><b>Roediger y Karpicke.</b> Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention. <em>Psychological Science</em>, 17(3), 249–255.</span></div>
+        <div class="src"><span class="yr">2006</span><span><b>Cepeda, Pashler, Vul, Wixted y Rohrer.</b> Distributed Practice in Verbal Recall Tasks. <em>Psychological Bulletin</em>, 132, 354–380.</span></div>
+        <div class="src"><span class="yr">2019</span><span><b>Deslauriers, McCarty, Miller, Callaghan y Kestin.</b> Measuring actual learning versus feeling of learning. <em>PNAS</em>, 116(39).</span></div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<div class="tipbar" id="tipbar" role="note"><span class="lbl">Consejo</span><p id="tipText"></p></div>
+
+<footer class="botbar">
+  <span class="hint">Oscar Bertel Peralta · Desarrollador Web</span>
+  <div class="tools">
+    <span class="counter"><b id="cur">1</b> / <span id="tot">18</span></span>
+    <button class="btn icon" id="prev" aria-label="Anterior">‹</button>
+    <button class="btn icon" id="next" aria-label="Siguiente">›</button>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var i = 0, tipOpen = false;
+  var root = document.documentElement;
+  var tipbar = document.getElementById('tipbar');
+  var tipText = document.getElementById('tipText');
+  var tipBtn = document.getElementById('tipBtn');
+
+  document.getElementById('tot').textContent = slides.length;
+
+  /* ---- tema ---- */
+  function store(k, v){ try{ localStorage.setItem(k, v); }catch(e){} }
+  function read(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+
+  var saved = read('gn-theme');
+  if (saved === 'dark' || saved === 'light') root.setAttribute('data-theme', saved);
+
+  document.getElementById('themeBtn').addEventListener('click', function(){
+    var cur = root.getAttribute('data-theme');
+    var sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    var next = cur ? (cur === 'dark' ? 'light' : 'dark') : (sysDark ? 'light' : 'dark');
+    root.setAttribute('data-theme', next);
+    store('gn-theme', next);
+  });
+
+  /* ---- navegación ---- */
+  function render(){
+    slides.forEach(function(s, k){ s.classList.toggle('on', k === i); });
+    document.getElementById('cur').textContent = i + 1;
+    document.getElementById('progress').style.width = ((i + 1) / slides.length * 100) + '%';
+    tipText.textContent = slides[i].getAttribute('data-tip') || '';
+    slides[i].scrollTop = 0;
+    if (location.hash !== '#' + (i + 1)) history.replaceState(null, '', '#' + (i + 1));
+  }
+  function go(d){
+    var n = i + d;
+    if (n < 0 || n >= slides.length) return;
+    i = n; render();
+  }
+
+  document.getElementById('next').addEventListener('click', function(){ go(1); });
+  document.getElementById('prev').addEventListener('click', function(){ go(-1); });
+
+  tipBtn.addEventListener('click', function(){
+    tipOpen = !tipOpen;
+    tipbar.classList.toggle('on', tipOpen);
+    tipBtn.classList.toggle('active', tipOpen);
+    tipBtn.setAttribute('aria-pressed', tipOpen ? 'true' : 'false');
+  });
+
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); go(1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(-1); }
+    else if (e.key === 'Home') { i = 0; render(); }
+    else if (e.key === 'End') { i = slides.length - 1; render(); }
+    else if (e.key === 'c' || e.key === 'C') { tipBtn.click(); }
+  });
+
+  /* ---- deslizar en móvil ---- */
+  var x0 = null, y0 = null;
+  document.addEventListener('touchstart', function(e){
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY;
+  }, {passive:true});
+  document.addEventListener('touchend', function(e){
+    if (x0 === null) return;
+    var dx = e.changedTouches[0].clientX - x0;
+    var dy = e.changedTouches[0].clientY - y0;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.6) go(dx < 0 ? 1 : -1);
+    x0 = null; y0 = null;
+  }, {passive:true});
+
+  /* ---- entrada por enlace directo ---- */
+  var h = parseInt((location.hash || '').replace('#',''), 10);
+  if (h >= 1 && h <= slides.length) i = h - 1;
+
+  window.addEventListener('hashchange', function(){
+    var target = parseInt((location.hash || '').replace('#',''), 10);
+    if (target >= 1 && target <= slides.length && target - 1 !== i) {
+      i = target - 1;
+      render();
+    }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
